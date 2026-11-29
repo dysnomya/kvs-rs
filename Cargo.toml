@@ -1,0 +1,10 @@
+[package]
+name = "kvs"
+version = "0.1.0"
+edition = "2024"
+authors = ["dysnomya"]
+
+[dependencies]
+assert_cmd = "0.11.0"
+clap = { version = "4.6.10", features = ["cargo", "derive"] }
+predicates = "1.0.0"
