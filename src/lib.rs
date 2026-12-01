@@ -15,6 +15,12 @@ pub struct KvStore {
     map: HashMap<String, String>,
 }
 
+impl Default for KvStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl KvStore {
     /// Creates an empty [`KvStore`] with no initial entries.
     ///
