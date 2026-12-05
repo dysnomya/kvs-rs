@@ -1,4 +1,5 @@
 use clap::{Parser, Subcommand};
+use kvs::{KvError, KvStore, Result};
 
 /// Set the value of a string key to a string
 #[derive(Parser, Debug)]
@@ -39,21 +40,26 @@ struct Cli {
     subcommand: CliSub,
 }
 
-fn main() {
+fn main() -> Result<()> {
     let cli = Cli::parse();
 
+    let mut store: KvStore = KvStore::open(".").expect("store opens");
+
     match cli.subcommand {
-        CliSub::Set(_) => {
-            eprint!("unimplemented");
-            unimplemented!()
+        CliSub::Set(Set { key, value }) => {
+            store.set(key, value).expect("set succeeds");
         }
-        CliSub::Get(_) => {
-            eprint!("unimplemented");
-            unimplemented!()
-        }
-        CliSub::Rm(_) => {
-            eprint!("unimplemented");
-            unimplemented!()
+        CliSub::Get(Get { key }) => match store.get(key)? {
+            Some(val) => println!("{val}"),
+            None => println!("Key not found"),
+        },
+        CliSub::Rm(Rm { key }) => {
+            if let Err(err) = store.remove(key) {
+                println!("{err}");
+                return Err(err);
+            }
         }
     }
+
+    Ok(())
 }
