@@ -1,4 +1,4 @@
-use crate::{KvError, Result};
+use crate::{KvsEngine, KvsError, Result};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -34,54 +34,6 @@ impl KvStore {
             reader: reader,
             uncompacted: uncompacted,
         })
-    }
-
-    /// Set the value of a string key to a string.
-    /// Return an error if the value is not written successfully.
-    pub fn set(&mut self, key: String, value: String) -> Result<()> {
-        let command = Command::Set {
-            key: key.clone(),
-            value,
-        };
-        let start_position = Self::write_at_end(&mut self.writer, &command)?;
-
-        if self.map.insert(key, start_position).is_some() {
-            self.uncompacted += 1;
-        };
-
-        self.maybe_compact()?;
-
-        Ok(())
-    }
-
-    /// Get the string value of a string key.
-    /// If the key does not exist, return None.
-    /// Return an error if the value is not read successfully.
-    pub fn get(&mut self, key: String) -> Result<Option<String>> {
-        let Some(index) = self.map.get(&key) else {
-            return Ok(None);
-        };
-
-        Self::read_value_at(&mut self.reader, *index)
-    }
-
-    /// Remove a given key.
-    /// Return an error if the key does not exist or is not removed successfully.
-    pub fn remove(&mut self, key: String) -> Result<()> {
-        if !self.map.contains_key(&key) {
-            return Err(KvError::KeyNotFound);
-        }
-
-        let command = Command::Rm { key: key.clone() };
-        Self::write_at_end(&mut self.writer, &command)?;
-
-        if self.map.remove(&key).is_some() {
-            self.uncompacted += 2;
-        };
-
-        self.maybe_compact()?;
-
-        Ok(())
     }
 
     fn maybe_compact(&mut self) -> Result<()> {
@@ -144,7 +96,9 @@ impl KvStore {
         let command: Command = serde_json::from_str(&line)?;
         match command {
             Command::Set { value, .. } => Ok(Some(value)),
-            Command::Rm { .. } => Err(KvError::Unexpected("should not read rm".to_string()).into()),
+            Command::Rm { .. } => {
+                Err(KvsError::Unexpected("should not read rm".to_string()).into())
+            }
         }
     }
 
@@ -154,6 +108,56 @@ impl KvStore {
         writeln!(writer, "{command}")?;
         writer.flush()?;
         Ok(start_position)
+    }
+}
+
+impl KvsEngine for KvStore {
+    /// Set the value of a string key to a string.
+    /// Return an error if the value is not written successfully.
+    fn set(&mut self, key: String, value: String) -> Result<()> {
+        let command = Command::Set {
+            key: key.clone(),
+            value,
+        };
+        let start_position = Self::write_at_end(&mut self.writer, &command)?;
+
+        if self.map.insert(key, start_position).is_some() {
+            self.uncompacted += 1;
+        };
+
+        self.maybe_compact()?;
+
+        Ok(())
+    }
+
+    /// Get the string value of a string key.
+    /// If the key does not exist, return None.
+    /// Return an error if the value is not read successfully.
+    fn get(&mut self, key: String) -> Result<Option<String>> {
+        let Some(index) = self.map.get(&key) else {
+            return Ok(None);
+        };
+
+        Self::read_value_at(&mut self.reader, *index)
+    }
+
+    /// Remove a given key.
+    /// Return an error if the key does not exist or is not removed successfully.
+    fn remove(&mut self, key: String) -> Result<()> {
+        if !self.map.contains_key(&key) {
+            return Err(KvsError::KeyNotFound);
+        }
+
+        let command = Command::Rm { key: key.clone() };
+        Self::write_at_end(&mut self.writer, &command)?;
+
+        if self.map.remove(&key).is_some() {
+            self.uncompacted += 2;
+        };
+
+        self.maybe_compact()?;
+
+        Ok(())
     }
 }
 

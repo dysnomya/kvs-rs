@@ -2,8 +2,13 @@
 
 #![deny(missing_docs)]
 
-pub use error::{KvError, Result};
-pub use kv::KvStore;
+pub use client::KvsClient;
+pub use engines::{KvStore, KvsEngine};
+pub use error::{KvsError, Result};
+pub use server::KvsServer;
 
+mod client;
+mod commons;
+mod engines;
 mod error;
-mod kv;
+mod server;

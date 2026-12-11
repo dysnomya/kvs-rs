@@ -1,5 +1,7 @@
+use std::net::SocketAddr;
+
 use clap::{Parser, Subcommand};
-use kvs::{KvError, KvStore, Result};
+use kvs::{KvsClient, Result};
 
 /// Set the value of a string key to a string
 #[derive(Parser, Debug)]
@@ -38,23 +40,31 @@ enum CliSub {
 struct Cli {
     #[command(subcommand)]
     subcommand: CliSub,
+
+    #[arg(
+        long,
+        global = true,
+        value_name = "IP-PORT",
+        default_value = "127.0.0.1:4000"
+    )]
+    addr: SocketAddr,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    let mut store: KvStore = KvStore::open(".").expect("store opens");
+    let mut client = KvsClient::connect(cli.addr)?;
 
     match cli.subcommand {
         CliSub::Set(Set { key, value }) => {
-            store.set(key, value).expect("set succeeds");
+            client.set(key, value).expect("set succeeds");
         }
-        CliSub::Get(Get { key }) => match store.get(key)? {
+        CliSub::Get(Get { key }) => match client.get(key)? {
             Some(val) => println!("{val}"),
             None => println!("Key not found"),
         },
         CliSub::Rm(Rm { key }) => {
-            if let Err(err) = store.remove(key) {
+            if let Err(err) = client.remove(key) {
                 println!("{err}");
                 return Err(err);
             }
