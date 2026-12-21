@@ -5,7 +5,6 @@ use std::net::TcpListener;
 use std::net::TcpStream;
 use std::net::ToSocketAddrs;
 
-use serde::Serialize;
 use tracing::debug;
 use tracing::error;
 use tracing::info;
